@@ -55,7 +55,13 @@ Item {
           id: slotItem
           required property var modelData
 
-          implicitWidth: root.isCenter
+          // A widget can hide itself (Omarchy's MV7+ panel while no MV7+ is
+          // connected). Collapse to zero width so Row skips it: no pill and
+          // no gap. Don't bind `visible` here, or the hidden widget's own
+          // visible would read false and it could never show again.
+          readonly property bool hasContent: widgetSlot.implicitWidth > 0
+          implicitWidth: !hasContent ? 0
+            : root.isCenter
             ? widgetSlot.implicitWidth
             : widgetSlot.implicitWidth + Commons.Style.space(6)
           implicitHeight: root.isCenter
@@ -66,7 +72,7 @@ Item {
           // Solid background pill for non-center extra widgets (e.g. hyprmoncfg)
           Rectangle {
             anchors.fill: parent
-            visible: !root.isCenter
+            visible: !root.isCenter && slotItem.hasContent
             radius: root.bar && root.bar.visualTokens
               && root.bar.visualTokens.pillRadius !== undefined
               ? root.bar.visualTokens.pillRadius : Commons.Style.space(12)
@@ -105,12 +111,14 @@ Item {
           id: vSlotItem
           required property var modelData
 
-          implicitWidth: root.bar ? root.bar.barSize : 28
-          implicitHeight: vWidgetSlot.implicitHeight + Commons.Style.space(6)
+          readonly property bool hasContent: vWidgetSlot.implicitHeight > 0
+          implicitWidth: !hasContent ? 0 : root.bar ? root.bar.barSize : 28
+          implicitHeight: !hasContent ? 0
+            : vWidgetSlot.implicitHeight + Commons.Style.space(6)
 
           Rectangle {
             anchors.fill: parent
-            visible: !root.isCenter
+            visible: !root.isCenter && vSlotItem.hasContent
             radius: Commons.Style.space(12)
             color: Commons.Color.background
             border.width: 1

@@ -291,6 +291,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
             "source-0.2.7",
             "public-0.2.8",
             "fork-v0.2.8-merge",
+            "fork-bar-side-margin",
         ):
             identity = next(
                 item for item in self.identities if item["id"] == identity_id

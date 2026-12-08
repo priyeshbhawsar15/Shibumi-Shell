@@ -427,6 +427,13 @@ class PackageReleaseTests(unittest.TestCase):
             "settingsStorageVersion": 1,
             "payloadDigest": "7d0a232bfd436c7dcf80113c6f09028af16421ede63b76cd0baa93da9e0ff36d",
         }
+        # Personal fork: the sideMargin fix, before hidden extras lost their pill.
+        expected["fork-bar-side-margin"] = {
+            "suiteVersion": "0.2.8",
+            "sourceRevisions": ["bf82e069280c6c69d11f0244368c83a94fa335f9"],
+            "settingsStorageVersion": 1,
+            "payloadDigest": "66d23224f4898bc14f891f2446a16988cec7d7bc27ca5c9c6d5c43d567d65e3e",
+        }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
             with self.subTest(identity=identity_id):

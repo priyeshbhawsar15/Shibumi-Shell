@@ -1413,6 +1413,7 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
   python3 "$repo_root/tests/catalog-demand-regression.py" --controls
   "$repo_root/tests/window-recovery-regression.sh"
   "$repo_root/tests/drag-ghost-render-regression.sh"
+  OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/extra-pill-hidden-widget-regression.sh"
 
   official_audio_panel=${OMARCHY_PATH}/shell/plugins/panels/audio/Panel.qml
   [[ -s $official_audio_panel ]] || fail "official Quattro audio panel is missing"

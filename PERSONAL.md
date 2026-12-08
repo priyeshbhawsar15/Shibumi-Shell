@@ -6,8 +6,9 @@ The original license, attribution, suite ownership and 24-plugin contract remain
 
 This development branch adds the personal bar presentation used by arch-setups:
 monitor-description filtering with a reachable fallback, the compact now-playing
-notch, theme-token colors, and an auto-hide reveal sensor that does not intercept
-media controls. Media state/actions use the existing Shibumi media service;
+notch, theme-token colors, an auto-hide reveal sensor that does not intercept
+media controls, and background pills for extra widgets (such as hyprmoncfg) that
+disappear while the widget hides itself (such as the MV7+ panel when unplugged). Media state/actions use the existing Shibumi media service;
 there is no new player owner, Jellyfin polling process, username-specific helper,
 or credential-bearing art cache.
 
