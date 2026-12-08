@@ -603,6 +603,7 @@ class RuntimeProcessTests(unittest.TestCase):
         status = unlocked_session_status()
         self.runtime.run = Mock(return_value=self.result(json.dumps(status)))
 
+        self.runtime.shell_instances = Mock(return_value=[{"pid": 123}])
         self.runtime.require_session_unlocked("Shibumi update")
 
         self.runtime.run.assert_called_once_with(
@@ -610,6 +611,12 @@ class RuntimeProcessTests(unittest.TestCase):
             timeout=4,
             check=False,
         )
+
+    def test_session_lock_preflight_rejects_other_root_only(self) -> None:
+        self.runtime.run = Mock(return_value=self.result(json.dumps(unlocked_session_status())))
+        self.runtime.shell_instances = Mock(return_value=[])
+        with self.assertRaisesRegex(RuntimeFailure, "no shell instance.*resolved Omarchy root"):
+            self.runtime.require_session_unlocked("Shibumi update")
 
     def test_session_lock_preflight_rejects_every_active_phase(self) -> None:
         idle = unlocked_session_status()
@@ -961,8 +968,9 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.paths.plugin_dir.parent.parent.mkdir(parents=True)
         self.paths.plugin_dir.parent.symlink_to(external, target_is_directory=True)
 
-        with self.assertRaisesRegex(RuntimeFailure, "symlinked Omarchy plugin"):
-            self.paths.validate()
+        for check_host in (True, False):
+            with self.assertRaisesRegex(RuntimeFailure, "symlinked Omarchy plugin"):
+                self.paths.validate(check_host=check_host)
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "preserve\n")
 
     def test_transaction_rejects_unsafe_or_unbounded_live_config(self) -> None:
@@ -1558,6 +1566,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertFalse(self.paths.config_file.exists())
         self.assertEqual(self.runtime.events, [])
 
+    def test_unbumped_candidate_is_not_a_published_package(self) -> None:
+        packaged_suite = self.packaged_suite(source_revision="8eea0146f6a5e2ac899a9cb3f5b02d9ec48dae08")
+        with self.assertRaisesRegex(AdmissionError, "exact declared revision identity"):
+            require_current_payload_identity(packaged_suite)
+
     def test_current_package_rejects_byte_and_mode_drift(self) -> None:
         packaged_suite = self.packaged_suite()
         drift_path = self.source / "hancore.shibumi.bar/Bar.qml"
@@ -1898,10 +1911,16 @@ class SuiteLifecycleTests(unittest.TestCase):
             source_revision = "41002a830027faaac2a8436eea6f6aae0dcca4b5"
         if source_revision is None and version == "0.2.4":
             source_revision = "12763c6874a9af02fa8e038ab520a409c60f8dc2"
+        if source_revision is None and version == "0.2.5":
+            source_revision = "f944f9ab60b93d01ea1dce32ab14516a7c577f69"
+        if source_revision is None and version == "0.2.6":
+            source_revision = "67071fb557258d02a8dee4680790be20a238e8c7"
+        if source_revision is None and version == "0.2.7":
+            source_revision = "f2c4d9571ffc64af07d2b64fcc83f74ca6dd48b9"
         # Personal fork: never present the fork's modified payload as a public
         # package. Default fixtures to the actual upstream release revision.
         if source_revision is None and version == CURRENT_VERSION:
-            source_revision = "f944f9ab60b93d01ea1dce32ab14516a7c577f69"
+            source_revision = "93cf820c368702c9d7cce3b9dd8b9581db9d82b8"
         if source_revision is None and version == "0.1.1-beta.14.1":
             source_revision = PUBLISHED_BETA141_REVISION
         suite_contract_path = self.source / "contracts/plugin-suite-v1.json"
@@ -2289,6 +2308,46 @@ class SuiteLifecycleTests(unittest.TestCase):
             "supports Omarchy Quattro only: incompatible host contract",
         ):
             self.paths.validate()
+
+    def test_cli_exit_commands_accept_host_drift(self) -> None:
+        from shibumi_suite import cli
+        with patch.object(cli.Suite, "load", return_value=self.suite), \
+                patch.object(cli.RuntimePaths, "from_environment", return_value=self.paths), \
+                patch.object(cli, "OmarchyRuntime", return_value=self.runtime), \
+                patch.object(self.suite, "revision", return_value="f" * 40):
+            for defect in ("symbol", "binaries"):
+                for keep in (False, True):
+                    self.create_quattro_host_contract()
+                    self.install()
+                    if defect == "symbol":
+                        host = self.paths.omarchy_root / "shell/shell.qml"
+                        host.write_text(host.read_text().replace("function configureBar() {}\n", ""))
+                    else:
+                        for binary in (self.paths.omarchy_root / "bin").iterdir():
+                            if binary.name != "omarchy-shell":
+                                binary.unlink()
+                    for command in ("install", "migrate", "update", "repair", "activate", "status", "deactivate", "uninstall"):
+                        with self.subTest(defect=defect, keep=keep, command=command):
+                            out, err = io.StringIO(), io.StringIO()
+                            self.runtime.events.clear()
+                            config_before = self.paths.config_file.read_bytes()
+                            args = [command] + ([] if command == "status" else ["--yes"])
+                            if command == "uninstall" and keep:
+                                args.append("--keep-settings")
+                            with redirect_stdout(out), redirect_stderr(err):
+                                result = cli.main(args)
+                            allowed = command in ("status", "deactivate", "uninstall")
+                            self.assertEqual(result, 0 if allowed else 1, err.getvalue())
+                            if not allowed or command == "status":
+                                self.assertEqual(self.paths.config_file.read_bytes(), config_before)
+                                self.assertEqual(self.runtime.events, [])
+                            if command == "status":
+                                self.assertIn("Host contract not satisfied; install, migrate, update, repair and activate are refused until Shibumi is updated.\n", out.getvalue())
+                    config = json.loads(self.paths.config_file.read_text())
+                    self.assertEqual(config["bar"].get("id", "omarchy.bar"), "omarchy.bar")
+                    self.assertEqual(state_entry(config) is not None, keep)
+                    self.assertFalse((self.paths.state_dir / "install.json").exists())
+                    self.assertFalse(list(self.paths.plugin_dir.glob("hancore.shibumi.*")))
 
     def test_package_install_records_authoritative_package_origin(self) -> None:
         suite = self.packaged_suite()
@@ -2852,8 +2911,10 @@ class SuiteLifecycleTests(unittest.TestCase):
                 self.paths.config_file.read_text(encoding="utf-8")
             )
             if preference is absent:
+                current["bar"].pop("background", None)
                 current["bar"].pop("transparent", None)
             else:
+                current["bar"]["background"] = "none" if preference else "solid"
                 current["bar"]["transparent"] = preference
             atomic_write(self.paths.config_file, encode_config(current))
 
@@ -2866,7 +2927,9 @@ class SuiteLifecycleTests(unittest.TestCase):
             inactive = json.loads(
                 self.paths.config_file.read_text(encoding="utf-8")
             )
+            self.assertEqual(inactive["bar"].get("background"), current["bar"].get("background"))
             if preference is absent:
+                self.assertNotIn("background", inactive["bar"])
                 self.assertNotIn("transparent", inactive["bar"])
             else:
                 self.assertIs(inactive["bar"]["transparent"], preference)
@@ -2909,6 +2972,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         ):
             base = json.loads(self.defaults.read_text(encoding="utf-8"))
             base["bar"]["transparent"] = snapshot
+            base["bar"]["background"] = "solid"
             atomic_write(self.paths.config_file, encode_config(base))
             self.install()
 
@@ -2916,8 +2980,10 @@ class SuiteLifecycleTests(unittest.TestCase):
                 self.paths.config_file.read_text(encoding="utf-8")
             )
             if preference is absent:
+                current["bar"].pop("background", None)
                 current["bar"].pop("transparent", None)
             else:
+                current["bar"]["background"] = "none" if preference else "solid"
                 current["bar"]["transparent"] = preference
             atomic_write(self.paths.config_file, encode_config(current))
 
@@ -2930,7 +2996,9 @@ class SuiteLifecycleTests(unittest.TestCase):
             uninstalled = json.loads(
                 self.paths.config_file.read_text(encoding="utf-8")
             )
+            self.assertEqual(uninstalled["bar"].get("background"), current["bar"].get("background"))
             if preference is absent:
+                self.assertNotIn("background", uninstalled["bar"])
                 self.assertNotIn("transparent", uninstalled["bar"])
             else:
                 self.assertIs(uninstalled["bar"]["transparent"], preference)
@@ -3007,17 +3075,19 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_deactivate_activate_restores_picker_provider(self) -> None:
         self.install()
-        for provider in ("tanzaku", "hearthstone", "omarchy"):
-            with self.subTest(provider=provider):
+        for provider, overrides, keep in [(p, o, k) for p in ("tanzaku", "hearthstone", "omarchy")
+                for o in ({}, {"themeStyle": "hearthstone", "wallpaperStyle": "omarchy"})
+                for k in (False, True)]:
+            with self.subTest(provider=provider, overrides=overrides, keep_layout=keep):
                 config = json.loads(self.paths.config_file.read_text())
-                picker = {"imageStyle": provider, "mediaStyle": "hearthstone"}
+                picker = {"imageStyle": provider, "mediaStyle": "hearthstone", **overrides}
                 state_entry(config)["shibumi"]["picker"] = picker
                 atomic_write(self.paths.config_file, encode_config(config))
                 for _ in range(2):  # An already inactive host must not overwrite memory.
-                    self.assertEqual(command_deactivate(self.args(), self.suite, self.paths, self.runtime), 0)
+                    self.assertEqual(command_deactivate(self.args(keep_layout=keep), self.suite, self.paths, self.runtime), 0)
                     inactive = json.loads(self.paths.config_file.read_text())
                     self.assertEqual(state_entry(inactive)["shibumi"]["picker"],
-                                     {**picker, "imageStyle": "omarchy"})
+                                     {**picker, "themeStyle": "omarchy", "wallpaperStyle": "omarchy"})
                 self.assertEqual(command_activate(self.args(), self.suite, self.paths, self.runtime), 0)
                 active = json.loads(self.paths.config_file.read_text())
                 self.assertEqual(state_entry(active)["shibumi"]["picker"], picker)

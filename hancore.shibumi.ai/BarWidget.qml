@@ -17,6 +17,19 @@ Ui.Panel {
   readonly property var aiService: aiServiceOverride
     || (bar && bar.shell && typeof bar.shell.serviceFor === "function"
       ? bar.shell.serviceFor("hancore.shibumi.ai") : null)
+  property var registeredPresentationService: null
+  function syncPresentationService() {
+    if (registeredPresentationService === aiService) return
+    if (registeredPresentationService)
+      registeredPresentationService.releasePresentation(root)
+    registeredPresentationService = aiService
+      && typeof aiService.registerPresentation === "function" ? aiService : null
+    if (registeredPresentationService) registeredPresentationService.registerPresentation(root)
+  }
+  onAiServiceChanged: syncPresentationService()
+  Component.onCompleted: syncPresentationService()
+  Component.onDestruction: if (registeredPresentationService)
+    registeredPresentationService.releasePresentation(root)
   readonly property var provider: aiService ? aiService.selectedProvider : null
   readonly property string providerId: provider
     ? String(provider.providerId || "") : ""
@@ -80,7 +93,8 @@ Ui.Panel {
   readonly property var markCandidates: {
     if (!providerId || providerId === "claude" || providerId === "opencode") return []
     const path = aiService && "omarchyPath" in aiService ? String(aiService.omarchyPath || "") : ""
-    const candidates = providerId === "codex" ? [Qt.resolvedUrl("assets/codex.svg")] : []
+    const candidates = providerId === "codex" ? [Qt.resolvedUrl("assets/codex.svg")]
+      : providerId === "agy" ? [Qt.resolvedUrl("assets/agy.svg")] : []
     const surface = bar ? bar.background : Commons.Color.background
     const channel = value => value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)
     const light = 0.2126 * channel(surface.r) + 0.7152 * channel(surface.g) + 0.0722 * channel(surface.b) >= 0.5

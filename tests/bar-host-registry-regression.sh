@@ -291,6 +291,8 @@ python3 - "$repo_root" "$tmpdir" <<'PY'
 import sys
 from pathlib import Path
 repo, target = map(Path, sys.argv[1:])
+window = target / 'hancore.shibumi.bar/core/BarPanel.qml'
+window.write_text(window.read_text().replace('  required property var bar', '\n'.join(line for line in (repo / 'hancore.shibumi.bar/core/BarPanel.qml').read_text().splitlines() if 'property bool presented:' in line) + '\n  required property var bar'))
 panel = (repo / 'hancore.shibumi.control-center/ControlCenterPanel.qml').read_text()
 owner = (repo / 'hancore.shibumi.control-center/BarWidget.qml').read_text()
 owner_methods = owner[owner.index('  readonly property var nativeSections:'):owner.index('  readonly property var tokens:')]
@@ -417,8 +419,8 @@ watch = '''  FileView {
   }'''
 quiet_watch = "  Item {} // fixture: ordinary bar-off directory watcher disabled"
 # Personal fork: the probe reports bar-off and auto-hide separately.
-command = '    command: ["bash", "-lc", "echo -n \\"off:\\"; [[ -f " + SuiteRuntime.HostContract.path("$HOME", "barOffMarker") + " || -f " + SuiteRuntime.HostContract.path("$HOME", "barHiddenMarker") + " ]] && echo -n yes || echo -n no; echo -n \\",auto:\\"; [[ -f " + SuiteRuntime.HostContract.path("$HOME", "togglesDir") + "/bar-autohide ]] && echo yes || echo no"]'
-delayed = '    command: ["bash", "-lc", "rm -f \\"$HOME/probe-sampled\\"; if [[ -f " + SuiteRuntime.HostContract.path("$HOME", "barOffMarker") + " || -f " + SuiteRuntime.HostContract.path("$HOME", "barHiddenMarker") + " ]]; then off=yes; else off=no; fi; if [[ -f " + SuiteRuntime.HostContract.path("$HOME", "togglesDir") + "/bar-autohide ]]; then auto=yes; else auto=no; fi; : > \\"$HOME/probe-sampled\\"; sleep 0.15; echo \\"off:$off,auto:$auto\\""]'
+command = '    command: ["bash", "-c", "echo -n \\"off:\\"; [[ -f " + SuiteRuntime.HostContract.path("$HOME", "barOffMarker") + " || -f " + SuiteRuntime.HostContract.path("$HOME", "barHiddenMarker") + " ]] && echo -n yes || echo -n no; echo -n \\",auto:\\"; [[ -f " + SuiteRuntime.HostContract.path("$HOME", "togglesDir") + "/bar-autohide ]] && echo yes || echo no"]'
+delayed = '    command: ["bash", "-c", "rm -f \\"$HOME/probe-sampled\\"; if [[ -f " + SuiteRuntime.HostContract.path("$HOME", "barOffMarker") + " || -f " + SuiteRuntime.HostContract.path("$HOME", "barHiddenMarker") + " ]]; then off=yes; else off=no; fi; if [[ -f " + SuiteRuntime.HostContract.path("$HOME", "togglesDir") + "/bar-autohide ]]; then auto=yes; else auto=no; fi; : > \\"$HOME/probe-sampled\\"; sleep 0.15; echo \\"off:$off,auto:$auto\\""]'
 if source.count(watch) != 1 or source.count(command) != 1:
     raise SystemExit("visibility fixture calibration anchor drifted")
 path.write_text(source.replace(watch, quiet_watch).replace(command, delayed))

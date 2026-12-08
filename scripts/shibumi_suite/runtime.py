@@ -59,9 +59,7 @@ class RuntimePaths:
             ),
         )
 
-    def validate(self) -> None:
-        if not self.omarchy_root.is_absolute():
-            raise RuntimeFailure("OMARCHY_PATH must be absolute")
+    def validate_host_contract(self) -> None:
         for command in (
             "omarchy",
             "omarchy-shell",
@@ -105,6 +103,10 @@ class RuntimePaths:
                     "Shibumi supports Omarchy Quattro only: incompatible host "
                     f"contract in {path} ({', '.join(missing)})"
                 )
+
+    def validate(self, *, check_host: bool = True) -> None:
+        if not self.omarchy_root.is_absolute():
+            raise RuntimeFailure("OMARCHY_PATH must be absolute")
         if (
             not self.plugin_dir.is_absolute()
             or self.plugin_dir.name != "plugins"
@@ -151,6 +153,8 @@ class RuntimePaths:
                 "refusing symlinked Omarchy menu extension path: "
                 f"{self.menu_extension_file}"
             )
+        if check_host:
+            self.validate_host_contract()
 
 
 def _first_existing_symlink(path: Path) -> Path | None:
@@ -300,6 +304,12 @@ class OmarchyRuntime:
             raise RuntimeFailure(
                 f"refusing {action} while the Omarchy session lock is active "
                 f"({', '.join(active)}); unlock the session and retry"
+            )
+
+        if not self.shell_instances():
+            raise RuntimeFailure(
+                f"refusing {action}: no shell instance of the resolved Omarchy root; "
+                "use the running session's Omarchy tree"
             )
 
     def rescan(self) -> None:

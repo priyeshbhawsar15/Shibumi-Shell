@@ -1,5 +1,82 @@
 # Changelog
 
+## [0.2.8] - 2026-12-05
+
+Validated on Omarchy 4.6.0 (package 4.6.0-1, source v4.6.0 at 1b37ae97a; source contracts and isolated fixtures); forward reference 1b37ae97 (v4.6.0 itself).
+
+### Added
+
+- Bar: Omarchy 4.6's panel hotkeys Super+Ctrl+1…9 open the Shibumi panels of the right bar section by their position.
+
+### Fixed
+
+- Codex: limits update again on Omarchy 4.6; Shibumi's Codex wrapper no longer loops against Omarchy's new account dispatcher, which left the limits stale and cost CPU on every poll.
+- Lifecycle: returning to the Omarchy bar with deactivate or uninstall keeps the bar background setting; on Omarchy 4.6 an opaque bar could come back clear.
+- Bar: under a fullscreen window the hidden bar no longer takes the clicks at its screen edge, which happened after the shell restarted or the bar was shown again; the bar stays clickable while a special workspace is open over the fullscreen window, as in Omarchy 4.6 (#120, by @luciano-sparti).
+- Bar: the restart cover of Omarchy 4.6 waits until the Shibumi bar has drawn its first frame.
+- Weather: the panel saves the country of a picked location on Omarchy 4.6, and automatic units follow the location's country before the locale, as Omarchy does.
+- AI: the widget's percentage follows the fullest limit, and a model-specific limit counts only where the account has no limit of its own for the same period.
+- Health: runtime findings that Quickshell logs as `File.qml[line:column]` or with `qs://` paths are assigned to their owner; Omarchy's own binding-loop messages are listed under Omarchy instead of unassigned.
+- Lifecycle: install, update, repair and migration stop at once when no shell of the selected Omarchy tree is running, for example after `omarchy dev link` without a new login, instead of timing out.
+
+### Changed
+
+- Compatibility: host contracts are pinned to Omarchy 4.6.0 and Quickshell 0.3.2.r7.g2b4501a-15.
+
+## [0.2.7] - 2026-11-30
+
+Validated on Omarchy 4.5.0 (package 4.5.0-3, source v4.5.0 at ac2690cd7; source contracts and isolated fixtures); forward reference 8e209b21.
+
+### Added
+
+- Tray: bar widgets that Omarchy keeps in the tray drawer (for example Superwhisper) are listed under "Bar Widgets" in the Tray Apps panel and appear in the centre group while they are active.
+- Bar Accent: a ninth choice "A" follows the theme accent.
+- AI: the widget shows Antigravity with a heavier mark that fills like the Claude and Codex marks.
+
+### Fixed
+
+- Lifecycle: an update or uninstall that was interrupted after its commit no longer blocks every later command; the next mutating command finishes the cleanup, and `status` says so.
+- Lifecycle: `status`, `deactivate` and `uninstall` keep working on an Omarchy build Shibumi does not support yet; install, update, repair and activate are still refused there.
+- Control Center: activating Shibumi after a command-line deactivate restores the retained picker styles and bar position.
+- Control Center: a failed bar switch reports at once instead of showing "queued" for two minutes.
+- Network: the helper no longer fails on every poll while a bridge, bond, VLAN or modem is the primary connection.
+- Panels: GPU, Temperature and Storage open cleanly on the Omarchy bar.
+- Bar and radio commands: the bar switch honours `XDG_STATE_HOME`; the network and Bluetooth radio commands answer when their widget is not on the bar.
+
+### Changed
+
+- Installer: accepts up to 64 known predecessor states.
+
+## [0.2.6] - 2026-11-29
+
+Validated on Omarchy 4.5.0 (package 4.5.0-3, source v4.5.0 at ac2690cd7; source contracts and isolated fixtures); forward reference 8e209b21.
+
+### Added
+
+- AI: the usage panel lists the other accounts of a provider below the active one, with label, plan and limits; Shibumi does not switch accounts.
+- Pickers: the theme picker and the wallpaper picker can each have their own style; Configure → Pickers has a Themes | Wallpapers switch.
+
+### Fixed
+
+- AI: the host's Agents commands (`omarchy-shell omarchy.agents …`, `omarchy-agent`) open the Shibumi AI panel while the Shibumi bar is active.
+- Bar: tray, Update Center and system update entry show up again on newer Omarchy builds that no longer create components for unplaced bar widgets.
+- GPU: readings from NVIDIA drivers that report decimal values are accepted and rounded.
+- Network: Connect and Forget for saved Wi-Fi networks work again; a refused action shows a short reason.
+- Network and Bluetooth: `omarchy-shell omarchy.network …` and `omarchy.bluetooth …` open and close the Shibumi panels.
+- Network: a wrong-length Wi-Fi passphrase is rejected at once, a retry uses the current network, and a network that vanished while typing is reported.
+- Network: the speed test reports an upload result on slow links and counts only bytes that actually left the machine.
+- Audio: streams keep their friendly names, and a volume slider is no longer pulled away while you drag it.
+- Bluetooth: switching a device to audio output waits until the audio sink exists.
+- Pickers: switching to the Omarchy picker style while a picker is open works on the first try; thumbnail hashes are cached and a stale thumbnail lock no longer blocks a preview.
+
+### Changed
+
+- Catalog: the plugin catalog is polled once a minute instead of every five seconds while only the bar needs it.
+- Network: traffic counters are read by a lighter helper with one D-Bus call less per tick.
+- Weather: the widget waits for the stored location instead of requesting twice at start.
+- Bar and notifications: smaller savings in the bar and the notification history.
+- Validation: forward compatibility is pinned to Omarchy quattro 8e209b21.
+
 ## [0.2.5] - 2026-11-18
 
 Validated on Omarchy 4.5.0 (package 4.5.0-3, source v4.5.0 at ac2690cd7; source contracts and isolated fixtures); forward reference 551dc629.

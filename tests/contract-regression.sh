@@ -190,9 +190,15 @@ rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize : 0' \
 rg -Fq 'WlrLayershell.keyboardFocus: dragSession.editing' \
   hancore.shibumi.bar/core/BarPanel.qml \
   || fail "stable bar surface must own temporary edit focus"
-if [[ $(rg '^[[:space:]]*mask:' hancore.shibumi.bar/core/BarPanel.qml) != '  mask: Region { item: barSurfaceLoader }' ]] || rg -Uq '^  (width|height):|\bMouseArea[[:space:]]*\{' hancore.shibumi.bar/core/BarPanel.qml; then
+if [[ $(rg '^[[:space:]]*mask:' hancore.shibumi.bar/core/BarPanel.qml) != '  mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion' ]] \
+    || ! rg -Uq '^  Region \{\n    id: stripInputRegion\n    item: barSurfaceLoader\n  \}$' hancore.shibumi.bar/core/BarPanel.qml \
+    || ! rg -Uq '^  Region \{\n    id: noInputRegion\n  \}$' hancore.shibumi.bar/core/BarPanel.qml \
+    || rg -Uq '^  (width|height):|\bMouseArea[[:space:]]*\{' hancore.shibumi.bar/core/BarPanel.qml; then
   fail "bar-local window retained a fullscreen mask or outside-click area"
 fi
+rg -Fq 'name === "fullscreen" || name === "activewindowv2" || name === "moveworkspacev2"' hancore.shibumi.bar/Bar.qml \
+  && rg -Fq 'Hyprland.refreshToplevels()' hancore.shibumi.bar/Bar.qml \
+  || fail "bar host does not refresh Hyprland toplevels on fullscreen events"
 for backdrop_contract in \
   'id: editBackdropLoader' \
   'active: dragSession.editing' \
@@ -1324,6 +1330,8 @@ QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
   "$repo_root/tests/responsive-layout-regression.qml"
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
   "$repo_root/tests/panel-routing-regression.qml"
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
+  "$repo_root/tests/fullscreen-input-regression.qml"
 QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME='' \
   /usr/lib/qt6/bin/qmltestrunner \
   -input "$repo_root/tests/workspace-model-regression.qml"
@@ -1336,8 +1344,13 @@ QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
 python3 "$repo_root/tests/qml-assertion-exit-regression.py"
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
   "$repo_root/tests/run-geometry-regression.qml"
-QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
-  "$repo_root/tests/host-widget-resolver-regression.qml"
+(
+  resolver_root=$(mktemp -d)
+  trap 'rm -rf -- "$resolver_root"' EXIT
+  cp --parents tests/host-widget-resolver-regression.qml tests/fixtures/Resolver*Widget.qml hancore.shibumi.bar/services/HostWidgetResolver.qml hancore.shibumi.bar/core/GroupRegistry.js shared/runtime/HostWidgetEmbed.qml hancore.shibumi.update-center/manifest.json "$resolver_root"
+  printf 'import QtQuick\nimport Quickshell\nShellRoot { Loader { source: "tests/host-widget-resolver-regression.qml" } }\n' >"$resolver_root/shell.qml"
+  QT_QPA_PLATFORM=offscreen /usr/bin/quickshell -p "$resolver_root" --no-color
+)
 
 "$repo_root/tests/health-diagnostics-regression.sh"
 "$repo_root/tests/plugin-update-selector-regression.sh"

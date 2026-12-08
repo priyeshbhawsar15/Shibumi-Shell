@@ -384,6 +384,41 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "6eb8ce380d21ad8454c33357198f917d63a8a5458ed5a69ba87583cec083bc26",
             },
+            "source-0.2.5": {
+                "suiteVersion": "0.2.5",
+                "sourceRevisions": [
+                    "f944f9ab60b93d01ea1dce32ab14516a7c577f69",
+                    "c9a067ec4e50402cbbfe04f8ae2185384e7159d7",
+                ],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "6eb8ce380d21ad8454c33357198f917d63a8a5458ed5a69ba87583cec083bc26",
+            },
+        }
+        expected["public-0.2.6"] = {
+            "suiteVersion": "0.2.6",
+            "sourceRevisions": ["package:0.2.6"],
+            "settingsStorageVersion": 1,
+            "payloadDigest": "027607e1a1345a547a95d87285b11be2329c33dbad3d8cabf9f3a6094b64e469",
+        }
+        expected["source-0.2.6"] = {
+            **expected["public-0.2.6"],
+            "sourceRevisions": ["67071fb557258d02a8dee4680790be20a238e8c7", "0973b0c479e309618d9b0e263e8a39a6b22b2916"],
+        }
+        expected["public-0.2.7"] = {
+            "suiteVersion": "0.2.7",
+            "sourceRevisions": ["package:0.2.7"],
+            "settingsStorageVersion": 1,
+            "payloadDigest": "e4914a53eef6b3fd9e6ae4c3ca05ad486946e93448e7a369760ab47c7c771a46",
+        }
+        expected["source-0.2.7"] = {
+            **expected["public-0.2.7"],
+            "sourceRevisions": ["f2c4d9571ffc64af07d2b64fcc83f74ca6dd48b9", "ce716ea95d9e8a2267f02c18ec2841c769241818"],
+        }
+        expected["public-0.2.8"] = {
+            "suiteVersion": "0.2.8",
+            "sourceRevisions": ["package:0.2.8"],
+            "settingsStorageVersion": 1,
+            "payloadDigest": "c4d4834d3e77983a6c2941f88e608d1cd9a7ef491e9bf7bd574eee46aa7e51af",
         }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
@@ -407,13 +442,13 @@ class PackageReleaseTests(unittest.TestCase):
 
         suite = Suite.load(ROOT)
         current_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        current_id = "public-0.2.5"
+        current_id = "public-0.2.8"
         self.assertEqual(states[current_id]["suiteVersion"], current_version)
         # Personal fork: the working tree carries personal modifications, so it
         # is never the public package. Pin the public identity to the actual
         # upstream release commit instead, and keep the fork's payload from
         # posing as it.
-        upstream_release = "f944f9ab60b93d01ea1dce32ab14516a7c577f69"
+        upstream_release = "93cf820c368702c9d7cce3b9dd8b9581db9d82b8"
         archive = subprocess.run(
             ["git", "--no-replace-objects", "-C", str(ROOT), "archive",
              upstream_release, "--", *sorted(suite.plugins)],
