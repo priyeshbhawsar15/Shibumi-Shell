@@ -420,6 +420,13 @@ class PackageReleaseTests(unittest.TestCase):
             "settingsStorageVersion": 1,
             "payloadDigest": "c4d4834d3e77983a6c2941f88e608d1cd9a7ef491e9bf7bd574eee46aa7e51af",
         }
+        # Personal fork: the installed v0.2.8 merge, before the sideMargin fix.
+        expected["fork-v0.2.8-merge"] = {
+            "suiteVersion": "0.2.8",
+            "sourceRevisions": ["4ea57ea75427d5e1d590d71b554f635a960090a4"],
+            "settingsStorageVersion": 1,
+            "payloadDigest": "7d0a232bfd436c7dcf80113c6f09028af16421ede63b76cd0baa93da9e0ff36d",
+        }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
             with self.subTest(identity=identity_id):

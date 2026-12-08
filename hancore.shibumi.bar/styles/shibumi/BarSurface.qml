@@ -191,6 +191,9 @@ Item {
           - rightExtras.width - rightGroups.width - 2 * centerGap
           - centerExtras.width)
       property int narrowStage: 0
+      // Personal fork: the notch layout clamps the left and right regions to
+      // this margin. Upstream dropped it as unused (b4ec4c2); keep it here.
+      readonly property real sideMargin: shellX + shellContentInset
       readonly property real responsiveSideInset: shellContentInset
       readonly property real centerFloorWidth: Math.max(80,
         Number(centerGroups.minimumResponsiveWidth) || 0)
